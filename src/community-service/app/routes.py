@@ -66,3 +66,17 @@ def create_community():
         "name": community.name,
         "description": community.description,
     }), 201
+
+@community_bp.route("/communities/<uuid:community_id>", methods=["GET"])
+def get_community(community_id):
+    community = db.session.get(Community, community_id)
+
+    if community is None:
+        return jsonify({"error": "Community not found"}), 404
+
+    return jsonify({
+        "id": str(community.id),
+        "name": community.name,
+        "description": community.description,
+        "created_at": community.created_at.isoformat(),
+    }), 200
