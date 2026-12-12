@@ -2,7 +2,7 @@ import enum
 import uuid
 
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import UniqueConstraint, CheckConstraint
 
 db = SQLAlchemy()
 
@@ -41,7 +41,12 @@ class Membership(db.Model):
     user_id = db.Column(db.String(255), nullable=False)
 
     role = db.Column(
-        db.Enum(CommunityRole),
+        db.Enum(
+            CommunityRole,
+            native_enum=False,
+            create_constraint=False,
+            length=20,
+        ),
         nullable=False,
         default=CommunityRole.MEMBER,
     )
@@ -57,5 +62,9 @@ class Membership(db.Model):
             "community_id",
             "user_id",
             name="uq_community_user",
+        ),
+        CheckConstraint(
+            "role IN ('OWNER', 'MODERATOR', 'MEMBER', 'READER')",
+            name="chk_membership_role",
         ),
     )

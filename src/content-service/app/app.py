@@ -1,9 +1,17 @@
+import sys
+from pathlib import Path
+
 from flask import Flask, jsonify
 from sqlalchemy import text
 
 from models import db, Post
 from config import Config
 from routes import content_bp
+
+SRC_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SRC_ROOT))
+
+from database.schema_validator import validate_schema
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -12,7 +20,11 @@ db.init_app(app)
 app.register_blueprint(content_bp)
 
 with app.app_context():
-    db.create_all()
+    validate_schema(
+        db.engine,
+        db.metadata,
+        {"posts"},
+    )
 
 
 @app.route("/health", methods=["GET"])
@@ -23,11 +35,11 @@ def health():
             "status": "ok",
             "database": "connected"
         }), 200
-    except Exception as error:
+    except Exception:
+        db.session.rollback()
         return jsonify({
             "status": "error",
-            "database": "disconnected",
-            "error": str(error)
+            "database": "disconnected"
         }), 500
 
 

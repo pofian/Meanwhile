@@ -1,9 +1,18 @@
+import sys
+from pathlib import Path
+
 from flask import Flask, jsonify
 from sqlalchemy import text
 
 from config import Config
 from models import db, Community, Membership
 from routes import community_bp
+
+SRC_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(SRC_ROOT))
+
+from database.schema_validator import validate_schema
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -13,7 +22,11 @@ db.init_app(app)
 app.register_blueprint(community_bp)
 
 with app.app_context():
-    db.create_all()
+    validate_schema(
+        db.engine,
+        db.metadata,
+        {"communities", "memberships"},
+    )
 
 
 @app.route("/health", methods=["GET"])
