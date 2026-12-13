@@ -25,9 +25,12 @@ KEYCLOAK_AUDIENCE = os.getenv(
     "meanwhile-frontend",
 )
 
-JWKS_CLIENT = PyJWKClient(
-    f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs"
+KEYCLOAK_JWKS_URL = os.getenv(
+    "KEYCLOAK_JWKS_URL",
+    f"{KEYCLOAK_ISSUER}/protocol/openid-connect/certs",
 )
+
+JWKS_CLIENT = PyJWKClient(KEYCLOAK_JWKS_URL)
 
 
 def get_current_user():

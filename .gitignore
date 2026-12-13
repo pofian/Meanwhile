@@ -2,3 +2,6 @@ documents/
 .venv/
 __pycache__/
 .env
+
+/data/postgres/
+/data/keycloak/

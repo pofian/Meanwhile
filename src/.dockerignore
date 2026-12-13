@@ -3,5 +3,7 @@
 **/*.pyc
 **/node_modules
 **/dist
+**/data
+**/keycloak
 .git
 .env
