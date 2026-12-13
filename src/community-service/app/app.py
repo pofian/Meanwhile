@@ -16,9 +16,17 @@ from flask import g
 
 from database.schema_validator import validate_schema
 
+from flask_cors import CORS
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+CORS(
+    app,
+    resources={r"/*": {"origins": "http://localhost:5173"}},
+    allow_headers=["Content-Type", "Authorization"],
+    methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+)
 
 db.init_app(app)
 
