@@ -1,1 +1,129 @@
-.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: meanwhile
+      POSTGRES_PASSWORD: meanwhile_dev
+      POSTGRES_DB: meanwhile
+    volumes:
+      - ../data/postgres:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/create-keycloak-db.sql:/docker-entrypoint-initdb.d/02-keycloak.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meanwhile -d meanwhile"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - meanwhile-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://meanwhile_postgres:5432/keycloak
+      KC_DB_USERNAME: meanwhile
+      KC_DB_PASSWORD: meanwhile_dev
+      KC_HOSTNAME: http://localhost:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      - ../data/keycloak/import:/opt/keycloak/data/import:ro
+    ports:
+      - target: 8080
+        published: 8080
+        protocol: tcp
+        mode: ingress
+    networks:
+      - meanwhile-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      placement:
+        constraints:
+          - node.role == manager
+
+  community-service:
+    image: meanwhile-community:dev
+    environment:
+      DATABASE_URL: postgresql+psycopg2://meanwhile:meanwhile_dev@meanwhile_postgres:5432/meanwhile
+      KEYCLOAK_URL: http://localhost:8080
+      KEYCLOAK_REALM: meanwhile
+      KEYCLOAK_AUDIENCE: meanwhile-frontend
+      KEYCLOAK_JWKS_URL: http://meanwhile_keycloak:8080/realms/meanwhile/protocol/openid-connect/certs
+    ports:
+      - target: 5000
+        published: 5000
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - meanwhile-network
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  content-service:
+    image: meanwhile-content:dev
+    environment:
+      DATABASE_URL: postgresql+psycopg2://meanwhile:meanwhile_dev@meanwhile_postgres:5432/meanwhile
+      KEYCLOAK_URL: http://localhost:8080
+      KEYCLOAK_REALM: meanwhile
+      KEYCLOAK_AUDIENCE: meanwhile-frontend
+      KEYCLOAK_JWKS_URL: http://meanwhile_keycloak:8080/realms/meanwhile/protocol/openid-connect/certs
+    ports:
+      - target: 5001
+        published: 5001
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - meanwhile-network
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+
+  frontend:
+    image: meanwhile-frontend:dev
+    ports:
+      - target: 80
+        published: 5173
+        protocol: tcp
+        mode: ingress
+    networks:
+      - meanwhile-network
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+networks:
+  meanwhile-network:
+    driver: overlay
