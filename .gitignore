@@ -1,4 +1,4 @@
 documents/
-
 .venv/
 __pycache__/
+.env
