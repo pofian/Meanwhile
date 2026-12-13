@@ -11,6 +11,9 @@ from routes import community_bp
 SRC_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SRC_ROOT))
 
+from shared.auth import require_auth
+from flask import g
+
 from database.schema_validator import validate_schema
 
 
@@ -27,6 +30,12 @@ with app.app_context():
         db.metadata,
         {"communities", "memberships"},
     )
+
+
+@app.route("/auth/me", methods=["GET"])
+@require_auth
+def current_user():
+    return jsonify(g.current_user), 200
 
 
 @app.route("/health", methods=["GET"])

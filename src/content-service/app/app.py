@@ -4,12 +4,15 @@ from pathlib import Path
 from flask import Flask, jsonify
 from sqlalchemy import text
 
-from models import db, Post
 from config import Config
+from models import db, Post
 from routes import content_bp
 
 SRC_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SRC_ROOT))
+
+from shared.auth import require_auth
+from flask import g
 
 from database.schema_validator import validate_schema
 
@@ -25,6 +28,12 @@ with app.app_context():
         db.metadata,
         {"posts"},
     )
+
+
+@app.route("/auth/me", methods=["GET"])
+@require_auth
+def current_user():
+    return jsonify(g.current_user), 200
 
 
 @app.route("/health", methods=["GET"])
